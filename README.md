@@ -14,6 +14,8 @@ moving scene, because browsers do not load JavaScript modules from `file://`.)
 
 **The words come first.** They are ordinary HTML. The scene is fetched after they
 have been painted, and the About page has no JavaScript at all.
+The water is pale so that they are easy to read: at least 7:1 everywhere. On the lake a
+soft paleness sits behind them too, for when a fish swims under.
 
 **The fish** follow three rules about their neighbours: keep a little apart, match
 their heading, stay with them. Each group also follows a leader that nobody can see.

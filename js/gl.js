@@ -123,7 +123,8 @@ layout(std140) uniform Frame {
   vec4 bob;      // the float: x, z, height above the water
   vec4 look;     // how strong the shadows and the grain are; opacity of the giant
   vec4 stops[5]; // the water, shallow to deep, in OKLab
-  vec4 blush, light, shade;
+  vec4 blush;
+  vec4 light, shade; // the last number: how strong the light lines are, and the shade beside a ripple
   vec4 flash, caught;
 } u;
 
@@ -169,6 +170,8 @@ export class Frame {
     for (const n of [1, 2, 3, 4, 5]) this[`stop${n}`].set(oklab(css(`water-${n}`)));
     this.blush.set(oklab(css('blush')));
     for (const name of ['light', 'shade', 'flash', 'catch']) this[name].set(rgb(css(name)));
+    this.light[3] = css('glint');
+    this.shade[3] = css('trough');
     this.look.set([css('shadow'), css('grain'), css('giant')]);
   }
 

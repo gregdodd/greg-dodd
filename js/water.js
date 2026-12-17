@@ -52,7 +52,7 @@ export class Water {
         float n2 = noise(c * 1.35 + vec2(-t * 0.06, t * 0.065) + 7.0);
         float lines = pow(1.0 - min(abs(n1) * 1.7, 1.0), 9.0) + 0.65 * pow(1.0 - min(abs(n2) * 1.7, 1.0), 10.0);
         lines *= smoothstep(-0.35, 0.5, noise(p * 0.11 + vec2(t * 0.03, 40.0)));
-        col = mix(col, u.light.rgb, clamp(lines * 0.2 * mix(1.0, 0.35, d), 0.0, 1.0));
+        col = mix(col, u.light.rgb, clamp(lines * u.light.a * mix(1.0, 0.35, d), 0.0, 1.0));
         colour = vec4(col, 1);
       }`);
 
@@ -80,7 +80,7 @@ export class Water {
         // The side of a wave that faces the sun, at the top left, is brighter too.
         float lit = wave.z + dot(wave.xy, vec2(0.64, 0.77)) * 0.6;
         col = mix(col, u.light.rgb, 1.0 - exp(-max(lit, 0.0) * 0.8));
-        col = mix(col, u.shade.rgb, (1.0 - exp(min(lit, 0.0) * 0.8)) * 0.28);
+        col = mix(col, u.shade.rgb, (1.0 - exp(min(lit, 0.0) * 0.8)) * u.shade.a);
 
         // Grain, which also hides the steps between one colour and the next.
         vec2 g = floor(gl_FragCoord.xy / u.view.w);
