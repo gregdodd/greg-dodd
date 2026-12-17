@@ -116,7 +116,7 @@ export class Boat {
   colour(css) {
     const grain = { rim: 0.8, wood: 1, bench: 1, floor: 1, oar: 0.6 };
     this.paints = new Float32Array(PAINTS.flatMap((name) => [...linear(css(name)), grain[name] ?? 0]));
-    this.below = new Float32Array(linear(css('water-3')));
+    this.below = new Float32Array(linear(css('below')));
     this.shade = new Float32Array([...rgb(css('shade')), 0.5]);
     this.rodPaint = new Float32Array([...rgb(css('rod')), 1]);
     this.linePaint = new Float32Array([...rgb(css('line')), 0.8]);
