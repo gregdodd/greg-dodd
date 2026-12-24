@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en-CA">
+<html lang="en-CA" class="about">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,32 +9,56 @@
   <meta property="og:title" content="About Greg Dodd">
   <meta property="og:description" content="Senior software engineer at Shopify, by way of technical writing.">
   <meta name="color-scheme" content="only light">
-  <meta name="theme-color" content="#f1ede4">
+  <meta name="theme-color" content="#f1efea">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/piazzolla.woff2" as="font" type="font/woff2" crossorigin>
+  <script>
+    {
+      // Decide which view of the lake to show before anything is painted, and fetch only its files.
+      let view = /[?&]view=3d\b/.test(location.search) ? '3d' : '';
+      try { view ||= localStorage.getItem('view'); } catch {}
+      view = document.documentElement.dataset.view = view === '3d' ? '3d' : 'above';
+      const fetchFile = (file) => document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href: `js/${file}.js`, fetchPriority: 'low' }));
+      window.fetchView = (view) => ['lake', 'drawing', 'fish'].forEach((file) => fetchFile(`${view === '3d' ? 'block' : 'above'}/${file}`));
+      ['common', 'fishing', 'shapes'].forEach(fetchFile);
+      fetchView(view);
+    }
+  </script>
   <link rel="stylesheet" href="css/site.css">
+  <noscript><style>.views { display: none; }</style></noscript>
 </head>
 <body>
   <header class="who">
     <p class="name"><a href="index.html">Greg Dodd</a></p>
     <p>Senior software engineer at Shopify, working on the Shop app.</p>
-    <nav><a href="about.html" aria-current="page">About</a></nav>
+    <nav><a href="index.html">Back to the lake</a></nav>
   </header>
-  <main class="page">
-    <h1>About</h1>
-    <p>I'm a senior software engineer at Shopify, working on the Shop app. I started here as a technical writer, then led a team building AI tools for support.</p>
+  <main>
+    <article class="page">
+      <h1>About</h1>
+      <p>I'm a senior software engineer at Shopify, working on the Shop app. I started here as a technical writer, then led a team building AI tools for support.</p>
 
-    <h2>Work</h2>
-    <dl>
-      <div><dt>Shop app <span>now</span></dt><dd>Merchant eligibility, search and recommendations.</dd></div>
-      <div><dt>Continuous integration <span>2025</span></dt><dd>Flaky test detection, AI-assisted root cause analysis, and a faster merge queue.</dd></div>
-      <div><dt>Tools for support <span>2022 to 2025</span></dt><dd>I started and led a team that built an internal Help Center with AI search and a training simulator for support advisors.</dd></div>
-      <div><dt>Technical writing <span>2017 to 2022</span></dt><dd>Help Center docs, GraphQL tutorials, and the Shopify Changelog.</dd></div>
-    </dl>
+      <h2>Work</h2>
+      <dl>
+        <div><dt>Shop app <span>now</span></dt><dd>Merchant eligibility, search and recommendations.</dd></div>
+        <div><dt>Continuous integration <span>2025</span></dt><dd>Flaky test detection, AI-assisted root cause analysis, and a faster merge queue.</dd></div>
+        <div><dt>Tools for support <span>2022 to 2025</span></dt><dd>I started and led a team that built an internal Help Center with AI search and a training simulator for support advisors.</dd></div>
+        <div><dt>Technical writing <span>2017 to 2022</span></dt><dd>Help Center docs, GraphQL tutorials, and the Shopify Changelog.</dd></div>
+      </dl>
 
-    <h2>Contact</h2>
-    <p><a href="mailto:gregrdodd@gmail.com">gregrdodd@gmail.com</a><br>
-    <a href="https://www.linkedin.com/in/greg-dodd-20a87843">LinkedIn</a></p>
+      <h2>Contact</h2>
+      <p><a href="mailto:gregrdodd@gmail.com">gregrdodd@gmail.com</a><br>
+      <a href="https://www.linkedin.com/in/greg-dodd-20a87843">LinkedIn</a></p>
+    </article>
+    <div class="lake">
+      <noscript>
+        <picture class="still">
+          <source srcset="img/lake-tall.webp" media="(max-aspect-ratio: 4/5)">
+          <img src="img/lake.webp" width="1600" height="1000" alt="Someone fishing from a small boat on a lake full of fish, seen from above.">
+        </picture>
+      </noscript>
+    </div>
   </main>
+  <script type="module" src="js/main.js"></script>
 </body>
 </html>

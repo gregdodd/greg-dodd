@@ -9,20 +9,32 @@
   <meta property="og:title" content="Greg Dodd">
   <meta property="og:description" content="Senior software engineer at Shopify, by way of technical writing.">
   <meta name="color-scheme" content="only light">
-  <meta name="theme-color" content="#f1ede4">
+  <meta name="theme-color" content="#f1efea">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/piazzolla.woff2" as="font" type="font/woff2" crossorigin>
+  <script>
+    {
+      // Decide which view of the lake to show before anything is painted, and fetch only its files.
+      let view = /[?&]view=3d\b/.test(location.search) ? '3d' : '';
+      try { view ||= localStorage.getItem('view'); } catch {}
+      view = document.documentElement.dataset.view = view === '3d' ? '3d' : 'above';
+      const fetchFile = (file) => document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href: `js/${file}.js`, fetchPriority: 'low' }));
+      window.fetchView = (view) => ['lake', 'drawing', 'fish'].forEach((file) => fetchFile(`${view === '3d' ? 'block' : 'above'}/${file}`));
+      ['common', 'fishing', 'shapes'].forEach(fetchFile);
+      fetchView(view);
+    }
+  </script>
   <link rel="stylesheet" href="css/site.css">
+  <noscript><style>.views { display: none; }</style></noscript>
 </head>
 <body>
+  <header class="who">
+    <h1>Greg Dodd</h1>
+    <p>Senior software engineer at Shopify, working on the Shop app.</p>
+    <nav><a href="about.html">About</a></nav>
+  </header>
   <main>
-    <header class="who">
-      <h1>Greg Dodd</h1>
-      <p>Senior software engineer at Shopify, working on the Shop app.</p>
-      <nav><a href="about.html">About</a></nav>
-    </header>
     <div class="lake">
-      <canvas tabindex="0" role="button" aria-label="Cast the line. A small boat on a lake full of fish, seen from above."></canvas>
       <noscript>
         <picture class="still">
           <source srcset="img/lake-tall.webp" media="(max-aspect-ratio: 4/5)">
@@ -30,7 +42,14 @@
         </picture>
       </noscript>
     </div>
-    <p class="hint" aria-hidden="true">Tap the water to cast</p>
+    <div class="foot">
+      <p class="hint" aria-hidden="true">Tap the water to cast<span>. Drag to turn it.</span></p>
+      <fieldset class="views">
+        <legend>How to see the lake</legend>
+        <label><input type="radio" name="view" value="above" autocomplete="off" checked><span data-word="From above">From above</span></label>
+        <label><input type="radio" name="view" value="3d" autocomplete="off"><span data-word="In 3D">In 3D</span></label>
+      </fieldset>
+    </div>
   </main>
   <script type="module" src="js/main.js"></script>
 </body>

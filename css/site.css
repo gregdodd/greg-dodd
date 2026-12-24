@@ -20,20 +20,21 @@
   --ink: #10242e;
   --soft: #1c3842;
   /* the water, shallow to deep */
-  --water-1: #f2ece1;
-  --water-2: #e1eede;
-  --water-3: #cde8dd;
-  --water-4: #bddfe6;
-  --water-5: #bbcee9;
+  --water-1: #f1ede5;
+  --water-2: #e1ecdf;
+  --water-3: #cee6dc;
+  --water-4: #bddde3;
+  --water-5: #b9cde4;
   --blush: #e8e4dc;
-  --veil: #f8f5efac; /* see .who::before */
+  --veil: #f7f4eed9; /* see .who::before */
   --light: #fffefa;
-  --glint: 0.5; /* how strong the light lines are */
+  --deep: #9db4be; /* what a fish far down fades toward */
+  --glint: 0.48; /* how strong the light lines are */
   --trough: 0.45; /* and the shade beside a ripple */
   --shade: #12303f;
   --shadow: 0.36;
-  --giant: 0.31;
-  --grain: 0.036;
+  --giant: 0.24;
+  --grain: 0.026;
   /* what is on it and in it */
   --silver: #16333f;
   --ember: #a8351f;
@@ -50,7 +51,7 @@
   --pike-fins: #6b4a2a;
   --flash: #e9f2dc;
   --catch: #f2a33c;
-  --below: #93c6ab; /* the light that comes back up off the water, onto the boat */
+  --below: #96c2ad; /* the light that comes back up off the water, onto the boat */
   --rim: #7c4222;
   --wood: #c07f45;
   --bench: #d29a5c;
@@ -69,72 +70,122 @@
   --lure: #f0a23a;
   --rod: #4b2c1b;
   --line: #2f5763;
+  /* the block: the page behind it, its shadow there, what it is carved from, a lot of water near
+     the surface and near the bottom, and how much red, green and blue one unit takes away */
+  --page: #e9eee8;
+  --ground: #4c6268;
+  --plaster: #e4e0d6;
+  --haze: #b5d0cd;
+  --gloom: #6c97a3;
+  --dim: 0.165 0.098 0.086;
+  --silver-back: #1d3a47;
+  --silver-side: #48697a;
+  --silver-belly: #d5dfdd;
+  --silver-fin: #335260;
+  --perch-back: #40531f;
+  --perch-side: #8f8c4d;
+  --perch-belly: #e3dcc0;
+  --perch-fin: #c8502a;
   --edge: clamp(1.25rem, 3.4vw, 2.75rem);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: var(--water-3); }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: var(--water-1); }
 body {
   margin: 0;
   color: var(--ink);
-  font: 470 1.125rem/1.45 "Piazzolla", "Piazzolla stand-in", Georgia, serif;
+  font: 470 1.1875rem/1.45 "Piazzolla", "Piazzolla stand-in", Georgia, serif;
   font-optical-sizing: auto;
   font-variant-numeric: oldstyle-nums proportional-nums;
   -webkit-font-smoothing: antialiased;
 }
-/* The same water, still, for pages that are for reading. */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.1 -.25'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='.17'/%3E%3C/svg%3E"),
-    radial-gradient(38% 42% at 30% 0% in oklab, color-mix(in oklab, var(--blush) 60%, transparent), transparent),
-    radial-gradient(130% 120% at 0% 0% in oklab, var(--water-1), var(--water-2) 36%, var(--water-3) 74%, color-mix(in oklab, var(--water-3), var(--water-4)) 100%);
-}
 h1, h2, p, dl, dd { margin: 0; }
 h1, h2, dt { font-weight: 640; }
+h1:focus { outline: none; } /* it is only given the focus after turning a page */
 a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.22em; text-decoration-color: color-mix(in srgb, currentColor 75%, transparent); }
 a:hover { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; border-radius: 2px; }
 
-/* --- Name, line, links: the same on every page --- */
-.who { padding: calc(var(--edge) * 0.9) var(--edge); max-width: 24.5rem; }
-.who h1, .who .name { font-size: 1.375rem; line-height: 1.2; font-weight: 640; letter-spacing: -0.005em; }
+/* --- Name, line, link: in the same place on every page --- */
+.who { position: relative; z-index: 2; width: fit-content; max-width: 27rem; padding: calc(var(--edge) * 0.8) var(--edge); pointer-events: none; }
+.who a { pointer-events: auto; }
+.who h1, .who .name { font-size: clamp(2.125rem, 1.7rem + 1.5vw, 3rem); line-height: 1.05; font-weight: 640; letter-spacing: -0.022em; }
 .who .name a { text-decoration: none; }
-.who p { text-wrap: balance; }
-.who .name + p, .who h1 + p { margin-top: 0.2rem; }
-.who nav { margin-top: 0.55rem; display: flex; gap: 1.1rem; }
-.who nav a { padding: 0.3rem 0; }
-.who [aria-current] { text-decoration: none; font-weight: 640; }
+.who p { text-wrap: balance; line-height: 1.35; }
+.who h1 + p, .who .name + p { margin-top: 0.5rem; font-size: 1.25rem; }
+.who nav { margin-top: 0.5rem; }
+.who nav a { display: inline-block; padding: 0.4rem 0; }
 
-/* --- The lake --- */
-.home, .home body { height: 100%; overflow: hidden; overscroll-behavior: none; }
-.home main { position: fixed; inset: 0; }
-.home .who { position: absolute; z-index: 1; left: 0; top: 0; pointer-events: none; }
-.home .who a { pointer-events: auto; }
-/* A soft paleness in the water behind the words, so that a fish passing under them does not get in the way. */
-.home .who::before, .hint::before { content: ""; position: absolute; z-index: -1; inset: -4rem 0 -1.2rem -4rem; border-radius: 3rem 3rem 7rem; background: var(--veil); filter: blur(2rem); }
-.hint::before { inset: -2.4rem -3rem; border-radius: 4rem; }
-.lake { position: absolute; inset: 0; overflow: hidden; }
-.lake canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: pointer; opacity: 0; transition: opacity 0.9s; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-.lake.drawn canvas { opacity: 1; }
+/* --- The lake: the same one on every page, seen in one of two ways --- */
+.lake { position: fixed; inset: 0; overflow: hidden; isolation: isolate; background: radial-gradient(130% 120% at 0% 0% in oklab, var(--water-1), var(--water-2) 34%, var(--water-3) 68%, var(--water-4)); }
+/* On its way to being seen in 3D, the water is already the paper the block stands on. */
+[data-view="3d"] .lake { background: radial-gradient(130% 120% at 0% 0% in oklab, var(--water-1), var(--page) 50%, color-mix(in oklab, var(--water-3), var(--page) 45%)); }
+.lake canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+.lake canvas[hidden] { display: none; }
+.vabove { z-index: 1; cursor: pointer; }
+.home .v3d { touch-action: pinch-zoom; }
+.about .v3d { touch-action: pan-y pinch-zoom; }
 .lake canvas:focus-visible { outline-offset: -7px; }
-.hint { position: absolute; z-index: 1; left: var(--edge); bottom: calc(var(--edge) * 0.9); font-weight: 500; pointer-events: none; opacity: 0; transition: opacity 1s; }
-.lake.drawn:not(.cast) ~ .hint { opacity: 1; }
+.lake.printed canvas { opacity: 0 !important; }
+/* The block fits between these, as parts of a hundred of the width and height. */
+.lake { --left: 30; --right: 96; --top: 10; --bottom: 93; }
+.still { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; }
+/* The picture has a soft edge, which goes round the block. */
+img.still { transform: scale(1.18); inset: calc(var(--top) * 1%) auto auto calc(var(--left) * 1%); width: calc((var(--right) - var(--left)) * 1%); height: calc((var(--bottom) - var(--top)) * 1%); object-fit: contain; }
 .still img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 60% 55%; }
-.printed .lake canvas { opacity: 0; transition: none; }
-.printed .hint { opacity: 0 !important; }
+.about .still img { left: 14%; } /* clear of the words */
+.home, .home body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+/* A soft paleness in the water behind the words, so that a fish passing under them does not get in the way. */
+.who::before, .foot::before { content: ""; position: absolute; z-index: -1; inset: -5rem 0 -1.5rem -5rem; border-radius: 3rem 3rem 9rem; background: var(--veil); filter: blur(2rem); }
+.foot::before { inset: -1.75rem -3.5rem -4rem -5rem; border-radius: 4rem; }
 
-/* --- Pages for reading --- */
-.page { padding: clamp(2.5rem, 9vh, 6rem) var(--edge) clamp(5rem, 14vh, 9rem); max-width: calc(36rem + var(--edge) * 2); margin-left: clamp(0rem, 24vw - 8rem, 22rem); font-size: 1.1875rem; line-height: 1.55; }
-.page h1 { font-size: clamp(2rem, 1.5rem + 2vw, 2.75rem); line-height: 1.08; letter-spacing: -0.015em; text-wrap: balance; }
-.page h2 { font-size: 1.3125rem; line-height: 1.25; margin: 3rem 0 0.7rem; text-wrap: balance; }
+/* Neither the shore nor the paper has any fish in it. */
+.about { --veil: var(--water-1); }
+[data-view="3d"] .who::before, [data-view="3d"] .foot::before { opacity: 0; }
+.who::before, .foot::before { transition: opacity 0.4s; }
+
+/* --- Under the lake: what to do, and the two ways to see it --- */
+.foot { position: fixed; z-index: 2; left: var(--edge); bottom: calc(var(--edge) * 0.5); pointer-events: none; }
+.hint { font-weight: 500; opacity: 0; transition: opacity 1s; }
+.lake.drawn:not(.cast, .printed) ~ .foot .hint { opacity: 1; transition-delay: 1s; }
+:root:not([data-view="3d"]) .hint span { display: none; }
+.views { display: flex; gap: 1.5rem; margin: 0; padding: 0; border: 0; pointer-events: auto; }
+.views legend, .views input { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.views label { display: flex; align-items: center; min-width: 2.75rem; min-height: 2.75rem; cursor: pointer; }
+.views span { display: grid; text-decoration: underline 1px color-mix(in srgb, currentColor 75%, transparent); text-underline-offset: 0.22em; }
+.views label:hover span { text-decoration-thickness: 2px; text-decoration-color: currentColor; }
+/* Always as wide as it is in bold, so that nothing moves. */
+.views span::after { content: attr(data-word); height: 0; visibility: hidden; font-weight: 640; }
+/* Not :checked, which WebKit does not always notice when a script sets it; and this is right before any script runs. */
+:root:not([data-view="3d"]) [value="above"] + span, [data-view="3d"] [value="3d"] + span { font-weight: 640; text-decoration: none; }
+.views :focus-visible + span { outline: 2px solid var(--ink); outline-offset: 5px; border-radius: 2px; }
+
+/* --- About: the words are on the shore, and the lake begins beside them (js/above/lake.js knows where) --- */
+.lake::after { content: ""; position: absolute; z-index: 2; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.7s; background: linear-gradient(90deg, var(--water-1) 46%, color-mix(in srgb, var(--water-1) 55%, transparent) 55%, color-mix(in srgb, var(--water-1) 15%, transparent) 63%, transparent 70%); }
+.about .lake::after { opacity: 1; }
+.about .lake { --left: 53; --right: 98; --top: 14; --bottom: 88; }
+.page { position: relative; z-index: 1; width: min(100%, 27rem + 18vw); padding: clamp(2rem, 6vh, 4rem) var(--edge) clamp(4rem, 12vh, 8rem); line-height: 1.5; }
+.turned .page { animation: arrive 0.4s 0.35s both; }
+@keyframes arrive { from { opacity: 0; } }
+.page h1 { font-size: 1.5rem; line-height: 1.2; letter-spacing: -0.01em; }
+.page h2 { font-size: 1.5rem; line-height: 1.2; letter-spacing: -0.01em; margin: 2.75rem 0 1rem; }
 .page p { text-wrap: pretty; }
-.page h1 + p { margin-top: 1.4rem; }
-.page p + p { margin-top: 1em; }
-.page dl { display: grid; gap: 1.35rem; }
-.page dt span { font-weight: 500; color: var(--soft); margin-left: 0.45em; white-space: nowrap; }
+.page h1 + p { margin-top: 0.6rem; }
+.page dl { display: grid; gap: 1.25rem; }
+.page dl div { position: relative; padding-left: 8.5rem; }
+.page dt span { position: absolute; left: 0; font-weight: 470; color: var(--soft); }
 
-@media (prefers-reduced-motion: reduce) { .lake canvas, .hint { transition: none; } }
+@media (max-width: 760px), (max-aspect-ratio: 1/1) { .home .lake { --left: 1.5; --right: 98.5; --top: 23; --bottom: 86; } }
+@media (max-width: 900px) {
+  .page { width: auto; max-width: 38rem; margin-top: 8.25rem; padding-top: 0; }
+  .about .lake { --left: 38; --right: 99; --top: 13; --bottom: 60; position: absolute; height: 100svh; }
+  .about .who::before { inset: -5rem 0 0.5rem -5rem; }
+  .about .still img { left: 0; top: -17rem; }
+  .about img.still { object-position: 50% 0; }
+  .lake::after { background: linear-gradient(transparent 15rem, var(--water-1) 19rem); }
+}
+@media (max-width: 480px) {
+  .page dl div { padding-left: 0; }
+  .page dt span { position: static; margin-left: 0.4em; white-space: nowrap; }
+}
+@media (prefers-reduced-motion: reduce) { .lake::after, .hint { transition: none; } .turned .page { animation: none; } }
