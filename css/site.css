@@ -26,6 +26,7 @@
   --water-4: #bddde3;
   --water-5: #b9cde4;
   --blush: #e8e4dc;
+  --shore: var(--water-1); /* what the words on the About page lie on */
   --veil: #f7f4eed9; /* see .who::before */
   --light: #fffefa;
   --deep: #9db4be; /* what a fish far down fades toward */
@@ -70,27 +71,18 @@
   --lure: #f0a23a;
   --rod: #4b2c1b;
   --line: #2f5763;
-  /* the block: the page behind it, its shadow there, what it is carved from, a lot of water near
-     the surface and near the bottom, and how much red, green and blue one unit takes away */
-  --page: #e9eee8;
-  --ground: #4c6268;
-  --plaster: #e4e0d6;
-  --haze: #b5d0cd;
-  --gloom: #6c97a3;
-  --dim: 0.165 0.098 0.086;
-  --silver-back: #1d3a47;
-  --silver-side: #48697a;
-  --silver-belly: #d5dfdd;
-  --silver-fin: #335260;
-  --perch-back: #40531f;
-  --perch-side: #8f8c4d;
-  --perch-belly: #e3dcc0;
-  --perch-fin: #c8502a;
+  /* in winter */
+  --fleece: #efe6d2;
+  --mitten: #3f5f70;
+  --scarf: #e9e2d2;
+  --auger: #cd7a30;
   --edge: clamp(1.25rem, 3.4vw, 2.75rem);
 }
 
+[data-view="winter"] { --shore: #e8ecee; --veil: #e8eceed9; }
+
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: var(--water-1); }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: var(--shore); }
 body {
   margin: 0;
   color: var(--ink);
@@ -116,22 +108,19 @@ a:hover { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
 .who nav { margin-top: 0.5rem; }
 .who nav a { display: inline-block; padding: 0.4rem 0; }
 
-/* --- The lake: the same one on every page, seen in one of two ways --- */
+/* --- The lake: the same one on every page, in summer or in winter --- */
 .lake { position: fixed; inset: 0; overflow: hidden; isolation: isolate; background: radial-gradient(130% 120% at 0% 0% in oklab, var(--water-1), var(--water-2) 34%, var(--water-3) 68%, var(--water-4)); }
-/* On its way to being seen in 3D, the water is already the paper the block stands on. */
-[data-view="3d"] .lake { background: radial-gradient(130% 120% at 0% 0% in oklab, var(--water-1), var(--page) 50%, color-mix(in oklab, var(--water-3), var(--page) 45%)); }
+[data-view="winter"] .lake { background: var(--shore); }
 .lake canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
 .lake canvas[hidden] { display: none; }
-.vabove { z-index: 1; cursor: pointer; }
-.home .v3d { touch-action: pinch-zoom; }
-.about .v3d { touch-action: pan-y pinch-zoom; }
+.lake canvas { cursor: pointer; }
+.vwinter { z-index: 1; } /* it freezes over the summer, and melts off it */
+/* One finger brushes the snow in any direction where there is nothing to scroll. */
+.home .vwinter { touch-action: pinch-zoom; }
+.about .vwinter { touch-action: pan-y pinch-zoom; }
 .lake canvas:focus-visible { outline-offset: -7px; }
 .lake.printed canvas { opacity: 0 !important; }
-/* The block fits between these, as parts of a hundred of the width and height. */
-.lake { --left: 30; --right: 96; --top: 10; --bottom: 93; }
 .still { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; }
-/* The picture has a soft edge, which goes round the block. */
-img.still { transform: scale(1.18); inset: calc(var(--top) * 1%) auto auto calc(var(--left) * 1%); width: calc((var(--right) - var(--left)) * 1%); height: calc((var(--bottom) - var(--top)) * 1%); object-fit: contain; }
 .still img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 60% 55%; }
 .about .still img { left: 14%; } /* clear of the words */
 .home, .home body { height: 100%; overflow: hidden; overscroll-behavior: none; }
@@ -139,16 +128,14 @@ img.still { transform: scale(1.18); inset: calc(var(--top) * 1%) auto auto calc(
 .who::before, .foot::before { content: ""; position: absolute; z-index: -1; inset: -5rem 0 -1.5rem -5rem; border-radius: 3rem 3rem 9rem; background: var(--veil); filter: blur(2rem); }
 .foot::before { inset: -1.75rem -3.5rem -4rem -5rem; border-radius: 4rem; }
 
-/* Neither the shore nor the paper has any fish in it. */
-.about { --veil: var(--water-1); }
-[data-view="3d"] .who::before, [data-view="3d"] .foot::before { opacity: 0; }
-.who::before, .foot::before { transition: opacity 0.4s; }
+/* There are no fish on the shore. */
+.about { --veil: var(--shore); }
 
-/* --- Under the lake: what to do, and the two ways to see it --- */
+/* --- Under the lake: what to do, and the two seasons --- */
 .foot { position: fixed; z-index: 2; left: var(--edge); bottom: calc(var(--edge) * 0.5); pointer-events: none; }
-.hint { font-weight: 500; opacity: 0; transition: opacity 1s; }
+.hint { max-width: calc(100vw - 2 * var(--edge)); text-wrap: balance; font-weight: 500; opacity: 0; transition: opacity 1s; }
 .lake.drawn:not(.cast, .printed) ~ .foot .hint { opacity: 1; transition-delay: 1s; }
-:root:not([data-view="3d"]) .hint span { display: none; }
+[data-view="winter"] .hint span:first-child, :root:not([data-view="winter"]) .hint span:last-child { display: none; }
 .views { display: flex; gap: 1.5rem; margin: 0; padding: 0; border: 0; pointer-events: auto; }
 .views legend, .views input { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .views label { display: flex; align-items: center; min-width: 2.75rem; min-height: 2.75rem; cursor: pointer; }
@@ -157,13 +144,12 @@ img.still { transform: scale(1.18); inset: calc(var(--top) * 1%) auto auto calc(
 /* Always as wide as it is in bold, so that nothing moves. */
 .views span::after { content: attr(data-word); height: 0; visibility: hidden; font-weight: 640; }
 /* Not :checked, which WebKit does not always notice when a script sets it; and this is right before any script runs. */
-:root:not([data-view="3d"]) [value="above"] + span, [data-view="3d"] [value="3d"] + span { font-weight: 640; text-decoration: none; }
+:root:not([data-view="winter"]) [value="summer"] + span, [data-view="winter"] [value="winter"] + span { font-weight: 640; text-decoration: none; }
 .views :focus-visible + span { outline: 2px solid var(--ink); outline-offset: 5px; border-radius: 2px; }
 
-/* --- About: the words are on the shore, and the lake begins beside them (js/above/lake.js knows where) --- */
-.lake::after { content: ""; position: absolute; z-index: 2; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.7s; background: linear-gradient(90deg, var(--water-1) 46%, color-mix(in srgb, var(--water-1) 55%, transparent) 55%, color-mix(in srgb, var(--water-1) 15%, transparent) 63%, transparent 70%); }
+/* --- About: the words are on the shore, and the lake begins beside them (js/common.js knows where) --- */
+.lake::after { content: ""; position: absolute; z-index: 2; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.7s; background: linear-gradient(90deg, var(--shore) 46%, color-mix(in srgb, var(--shore) 55%, transparent) 55%, color-mix(in srgb, var(--shore) 15%, transparent) 63%, transparent 70%); }
 .about .lake::after { opacity: 1; }
-.about .lake { --left: 53; --right: 98; --top: 14; --bottom: 88; }
 .page { position: relative; z-index: 1; width: min(100%, 27rem + 18vw); padding: clamp(2rem, 6vh, 4rem) var(--edge) clamp(4rem, 12vh, 8rem); line-height: 1.5; }
 .turned .page { animation: arrive 0.4s 0.35s both; }
 @keyframes arrive { from { opacity: 0; } }
@@ -175,14 +161,12 @@ img.still { transform: scale(1.18); inset: calc(var(--top) * 1%) auto auto calc(
 .page dl div { position: relative; padding-left: 8.5rem; }
 .page dt span { position: absolute; left: 0; font-weight: 470; color: var(--soft); }
 
-@media (max-width: 760px), (max-aspect-ratio: 1/1) { .home .lake { --left: 1.5; --right: 98.5; --top: 23; --bottom: 86; } }
 @media (max-width: 900px) {
   .page { width: auto; max-width: 38rem; margin-top: 8.25rem; padding-top: 0; }
-  .about .lake { --left: 38; --right: 99; --top: 13; --bottom: 60; position: absolute; height: 100svh; }
+  .about .lake { position: absolute; height: 100svh; }
   .about .who::before { inset: -5rem 0 0.5rem -5rem; }
   .about .still img { left: 0; top: -17rem; }
-  .about img.still { object-position: 50% 0; }
-  .lake::after { background: linear-gradient(transparent 15rem, var(--water-1) 19rem); }
+  .lake::after { background: linear-gradient(transparent 15rem, var(--shore) 19rem); }
 }
 @media (max-width: 480px) {
   .page dl div { padding-left: 0; }

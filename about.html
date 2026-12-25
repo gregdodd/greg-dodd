@@ -15,12 +15,13 @@
   <script>
     {
       // Decide which view of the lake to show before anything is painted, and fetch only its files.
-      let view = /[?&]view=3d\b/.test(location.search) ? '3d' : '';
+      let view = /[?&]view=winter\b/.test(location.search) ? 'winter' : '';
       try { view ||= localStorage.getItem('view'); } catch {}
-      view = document.documentElement.dataset.view = view === '3d' ? '3d' : 'above';
+      view = document.documentElement.dataset.view = view === 'winter' ? 'winter' : 'summer';
       const fetchFile = (file) => document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href: `js/${file}.js`, fetchPriority: 'low' }));
-      window.fetchView = (view) => ['lake', 'drawing', 'fish'].forEach((file) => fetchFile(`${view === '3d' ? 'block' : 'above'}/${file}`));
-      ['common', 'fishing', 'shapes'].forEach(fetchFile);
+      const files = { summer: ['lake', 'drawing', 'fish', 'fishing', 'ripples', 'shapes'], winter: ['lake', 'figure', 'fish', 'ice', 'snow', 'surface', 'view'] };
+      window.fetchView = (view) => files[view].forEach((file) => fetchFile(`${view}/${file}`));
+      ['common', 'mesh'].forEach(fetchFile);
       fetchView(view);
     }
   </script>

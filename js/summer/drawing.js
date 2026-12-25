@@ -1,8 +1,9 @@
 // The lake from above: all the drawing, in plain WebGL2.
 
-import { COVER, Shader, Target, Ripples as Waves, linear, rgb, smooth } from '../common.js';
-import { FLOAT, LURE, PARTS, TIP } from '../fishing.js';
-import { CORNER, PAINTS, build } from '../shapes.js';
+import { COVER, Shader, Target, linear, rgb, smooth } from '../common.js';
+import { FLOAT, LURE, PARTS, TIP } from './fishing.js';
+import { CORNER } from '../mesh.js';
+import { PAINTS, build } from './shapes.js';
 import { KINDS } from './fish.js';
 
 const { floor, max, min, sqrt } = Math;
@@ -171,35 +172,6 @@ export class Water {
 	draw() {
 		this.quick.use();
 		this.gl.drawArrays(this.gl.TRIANGLES, 0, 3);
-	}
-}
-
-// --- The ripples ---
-
-export class Ripples extends Waves {
-	constructor(gl) { super(gl, 'vec4(away * answer.x, answer.y, 0)'); }
-
-	resize(halfW, halfH, width, height) {
-		this.half = [halfW, -halfH];
-		if (this.water?.width === width && this.water.height === height) return;
-		this.water?.remove();
-		this.water = new Target(this.gl, width, height, this.gl.RGBA16F);
-		this.water.show(0);
-		this.calm = false;
-	}
-
-	rest() {
-		this.water?.remove();
-		this.water = null;
-	}
-
-	draw(time) {
-		const count = this.gather(time);
-		if (!count && this.calm) return;
-		this.calm = !count;
-		this.water.open();
-		this.gl.clear(this.gl.COLOR_BUFFER_BIT);
-		this.add(count, ...this.half);
 	}
 }
 

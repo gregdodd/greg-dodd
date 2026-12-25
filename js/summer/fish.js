@@ -1,7 +1,7 @@
 // Everything that lives in the lake. How it all works: README.md and NOTES.md.
 
 import { between, clamp, random, wrap } from '../common.js';
-import { NOSE_AT, STRIKING } from '../fishing.js';
+import { NOSE_AT, STRIKING } from './fishing.js';
 
 const { PI, abs, atan2, cos, max, min, sin, sqrt } = Math;
 

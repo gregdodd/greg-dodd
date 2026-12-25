@@ -1,7 +1,7 @@
 # Notes on the code
 
 The longer explanations, kept here so that every visitor does not have to download them.
-Each belongs to the function named above it. The README has the overall picture. `js/block/`
+Each belongs to the function named above it. The README has the overall picture. `js/winter/`
 is explained in the files themselves: it is only downloaded on its way to being seen.
 
 ## js/main.js
@@ -11,8 +11,8 @@ is explained in the files themselves: it is only downloaded on its way to being 
 - `wanted` is what was asked for last and `shown` is what is on the screen. However often it is asked, one change is finished before the next begins, and only the last one asked for matters.
 - Nothing is taken away until the other has drawn its first frame. If the other cannot be fetched, the toggle goes back to where it was.
 - `start` and `stop` run a view; `rest` also lets go of its large pictures on the graphics card and makes its canvas one pixel. Its fish stay as they are, so coming back is quick.
-- `leave()` answers when the block has reached the top. It may be there already: told to stay, then to leave after all, before a frame has moved it. It has to answer then too, or the change never ends.
-- To 3D: `place()` says where the boat is from above. The block begins straight overhead with its boat in that very place, at that size and angle, and tilts down from there.
+- Between the seasons there is one movement, `winter.freeze()`, which goes whichever way is wanted at that moment, and turns round if that changes. It must answer in every case, or the change never ends: also when the graphics card is lost, or reduced motion is turned on, halfway.
+- While it freezes, summer stands still under it. While it melts, summer runs again.
 
 **popstate**
 
@@ -21,9 +21,13 @@ is explained in the files themselves: it is only downloaded on its way to being 
 ## js/common.js
 
 - `Clock` runs whichever view is shown. Fixed steps, with a frame drawn part of the way between the last two; one motionless picture with reduced motion.
-- `Ripples` makes the table of how a splash spreads, once, and adds up the touches. Each view says which numbers it needs from it: from above, the slope and the focus; for the block, the height too.
+- `room` says where the lake is on a page and where in it the angler stays. Both seasons use it, so the boat and the stool are in the same place.
 
-## js/above/fish.js
+## js/summer/ripples.js
+
+- `Ripples` makes the table of how a splash spreads, once, and adds up the touches: the slope, and how it gathers the light.
+
+## js/summer/fish.js
 
 **The kinds**
 
@@ -208,7 +212,7 @@ Sizes are in world units (the boat is 3.3 long) and speeds in units a second.
 
 - A counting sort. Afterwards the fish in square c are order[starts[c]] up to, but not including, order[starts[c + 1]].
 
-## js/fishing.js
+## js/summer/fishing.js
 
 **At the top**
 
@@ -446,7 +450,7 @@ Sizes are in world units (the boat is 3.3 long) and speeds in units a second.
 
 - Aim at a place. If it is too close to the boat, land just beyond the rod.
 
-## js/above/drawing.js
+## js/summer/drawing.js
 
 **At the top**
 
@@ -596,7 +600,7 @@ Sizes are in world units (the boat is 3.3 long) and speeds in units a second.
 
 - Each one is a soft shadow: how far a point is from the body, and so how dark it is there.
 
-## js/above/lake.js
+## js/summer/lake.js
 
 **mountScene**
 
@@ -632,7 +636,7 @@ Sizes are in world units (the boat is 3.3 long) and speeds in units a second.
 
 - Which part of the picture is open water, in pixels, and where in it the boat stays. On the About page the words have the left half to themselves, or on a narrow screen all but the top.
 
-## js/shapes.js
+## js/summer/shapes.js
 
 **At the top**
 

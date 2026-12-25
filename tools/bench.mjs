@@ -3,7 +3,7 @@
 //
 //     node tools/bench.mjs
 
-import { Flock } from '../js/above/fish.js';
+import { Flock } from '../js/summer/fish.js';
 
 const STEP = 1 / 30;
 

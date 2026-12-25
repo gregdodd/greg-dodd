@@ -19,7 +19,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 
 // Two copies of the site: /now/, and /late/, where the view that is not shown first takes a while to arrive.
 const server = createServer(async (ask, answer) => {
-	const [, copy, name] = new URL(ask.url, 'http://x').pathname.match(/^\/(now|late-above|late-block)\/(.*)$/) ?? [];
+	const [, copy, name] = new URL(ask.url, 'http://x').pathname.match(/^\/(now|late-summer|late-winter)\/(.*)$/) ?? [];
 	if (copy?.startsWith('late') && name.startsWith(`js/${copy.slice(5)}/`)) await wait(1500);
 	try {
 		const body = readFileSync(join(site, name || 'index.html'));
@@ -65,9 +65,9 @@ async function browser() {
 }
 
 /**
- * What the picture shows, whatever the page says about itself. From above there are dark fish far
- * from the boat. In 3D there is a large patch of plaster. The block seen from overhead, or an
- * empty lake, has neither.
+ * What the picture shows, whatever the page says about itself. In summer there are dark fish far
+ * from the boat, and no snow. In winter nearly everything is snow, there is dark ice in one
+ * place, and somebody in a red jacket on it. A lake that is half frozen is neither.
  */
 const LOOK = `
 	const image = new Image();
@@ -78,27 +78,28 @@ const LOOK = `
 	x.drawImage(image, 0, 0, c.width, c.height);
 	const { data: d } = x.getImageData(0, 0, c.width, c.height);
 	const squares = new Set();
-	let plaster = 0;
+	let snow = 0, red = 0;
 	for (let i = 0; i < d.length; i += 4) {
 		const [r, g, b] = [d[i], d[i + 1], d[i + 2]];
 		if (r + g + b < 330 && b >= r) squares.add(((i / 4 % c.width) / 40 | 0) + 100 * ((i / 4 / c.width) / 40 | 0));
-		if (r > 175 && r < 220 && r >= g && r - b > 8 && r - b < 24) plaster++;
+		if (r > 205 && b >= g && g >= r && b - r > 2 && b - r < 20) snow++;
+		if (r > 150 && g < 80 && b < 70) red++;
 	}
-	plaster /= c.width * c.height;
+	snow /= c.width * c.height;
 	const wide = squares.size / (c.width * c.height / 1600);
-	return [plaster > 0.03 ? '3d' : wide > 0.1 ? 'above' : 'neither', +plaster.toFixed(3), +wide.toFixed(3)];`;
+	return [snow > 0.55 && red > 60 ? 'winter' : wide > 0.1 && snow < 0.2 ? 'summer' : 'neither', +snow.toFixed(3), +wide.toFixed(3), red];`;
 
 async function play({ send, run, errors }, { size, first, gap, presses, when }) {
-	const other = first === '3d' ? 'above' : '3d';
+	const other = first === 'winter' ? 'summer' : 'winter';
 	const phone = size[0] < 600;
 	errors.length = 0;
 	await send('Emulation.setDeviceMetricsOverride', { width: size[0], height: size[1], deviceScaleFactor: 1, mobile: phone });
 	await send('Emulation.setTouchEmulationEnabled', { enabled: phone });
 	await send('Page.navigate', { url: 'about:blank' });
-	await send('Page.navigate', { url: `${base}/${when === 'late' ? `late-${other === '3d' ? 'block' : 'above'}` : 'now'}/about.html` });
+	await send('Page.navigate', { url: `${base}/${when === 'late' ? `late-${other}` : 'now'}/about.html` });
 	await wait(100);
 	await run('localStorage.clear()');
-	await send('Page.navigate', { url: `${base}/${when === 'late' ? `late-${other === '3d' ? 'block' : 'above'}` : 'now'}/${first === '3d' ? '?view=3d' : ''}` });
+	await send('Page.navigate', { url: `${base}/${when === 'late' ? `late-${other}` : 'now'}/${first === 'winter' ? '?view=winter' : ''}` });
 	// Asked again and again from here, because a page on its way out never answers.
 	for (let i = 0; !(await run(`return !!document.querySelector('.lake.drawn')`)); i++) {
 		if (i > 300) throw new Error('The lake was never drawn');
@@ -133,22 +134,22 @@ async function play({ send, run, errors }, { size, first, gap, presses, when }) 
 		}
 		await wait(gap === 'any' ? Math.random() * 500 : gap);
 	}
-	await wait(when === 'late' ? 4000 : 2500);
+	await wait(when === 'late' ? 5500 : 2500);
 	const shot = async () => (await send('Page.captureScreenshot', { format: 'png' })).data;
 	const data = await shot();
 	const [seen, ...numbers] = await run(`const data = '${data}'; ${LOOK}`);
-	const says = await run(`return [document.documentElement.dataset.view, document.querySelector('.views input:checked').value, location.search === '?view=3d' ? '3d' : 'above',
-		...await Promise.all(['above', '3d'].map(async (n) => { const v = await document.querySelector('.lake').made[n]; return v ? v.clock.on + ' ' + (v.canvas.width > 1) + ' ' + !v.canvas.hidden : 'none'; }))]`);
+	const says = await run(`return [document.documentElement.dataset.view, document.querySelector('.views input:checked').value, location.search === '?view=winter' ? 'winter' : 'summer',
+		...await Promise.all(['summer', 'winter'].map(async (n) => { const v = await document.querySelector('.lake').made[n]; return v ? v.clock.on + ' ' + (v.canvas.width > 1) + ' ' + !v.canvas.hidden : 'none'; }))]`);
 	await wait(300);
 	const moving = (await shot()) !== data;
-	const [on, off] = last === '3d' ? [says[4], says[3]] : [says[3], says[4]];
+	const [on, off] = last === 'winter' ? [says[4], says[3]] : [says[3], says[4]];
 	const good = seen === last && says.slice(0, 3).every((v) => v === last) && on === 'true true true' && (off === 'none' || off === 'false false false') && moving === (when !== 'calm') && !errors.length;
 	if (when === 'calm') await send('Emulation.setEmulatedMedia', { features: [] });
 	return { good, last, seen, numbers, says, moving, errors: [...errors], data };
 }
 
 const jobs = [];
-for (const size of [[1440, 900], [390, 844]]) for (const first of ['above', '3d']) {
+for (const size of [[1440, 900], [390, 844]]) for (const first of ['summer', 'winter']) {
 	for (const when of ['warm', 'cast', 'late', 'calm']) for (const gap of when === 'calm' ? [90, 700] : [0, 16, 50, 90, 150, 300, 700, 'any']) {
 		const many = gap === 'any' ? 16 : gap > 200 ? 6 : 24;
 		for (const presses of [many, many + 1]) jobs.push({ size, first, gap, presses, when });
@@ -161,8 +162,8 @@ await Promise.all(Array.from({ length: +(process.argv[2] ?? 6) }, async () => {
 	const one = await browser();
 	for (let job; (job = jobs.shift());) {
 		const r = await play(one, job);
-		if (r.seen === '3d') near[0] = Math.min(near[0], r.numbers[0]);
-		if (r.seen === 'above') near[1] = Math.min(near[1], r.numbers[1]);
+		if (r.seen === 'winter') near[0] = Math.min(near[0], r.numbers[0]);
+		if (r.seen === 'summer') near[1] = Math.min(near[1], r.numbers[1]);
 		if (r.good) continue;
 		bad++;
 		const name = join(tmpdir(), `lake-switch-${bad}.png`);
@@ -172,5 +173,5 @@ await Promise.all(Array.from({ length: +(process.argv[2] ?? 6) }, async () => {
 	await one.close();
 }));
 server.close();
-console.log(`${bad ? 'FAIL' : 'ok  '}  ${total - bad} of ${total} rhythms end on the view asked for last (plaster at least ${near[0]}, fish at least ${near[1]})`);
+console.log(`${bad ? 'FAIL' : 'ok  '}  ${total - bad} of ${total} rhythms end on the view asked for last (snow at least ${near[0]}, fish at least ${near[1]})`);
 process.exitCode = bad ? 1 : 0;

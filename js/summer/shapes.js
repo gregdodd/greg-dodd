@@ -1,79 +1,10 @@
-// The boat, the angler and the tackle, as solid shapes for both views. A corner is nine numbers: place, normal, paint, part, tone.
+// The boat, the angler and the tackle, as solid shapes.
 
-import { smooth } from './common.js';
+import { smooth } from '../common.js';
+import { CORNER, Mesh } from '../mesh.js';
 import { FORE, PARTS, SHIN, THIGH, UPPER } from './fishing.js';
 
 const { PI, abs, cos, hypot, max, min, sin, sqrt } = Math;
-
-export const CORNER = 9;
-
-class Mesh {
-	constructor() { this.numbers = []; }
-
-	/** Rows of points, joined up. round: rows are rings. solid: lit from outside. around: faces away from there. tone: how light. */
-	sheet(rows, paint, part, { solid = false, round = true, tone = 1, around = null } = {}) {
-		const points = rows.map((row) => row.map(([x, y, z]) => [x, y, z, 0, 0, 0]));
-		const across = rows[0].length;
-		const corners = [];
-		const middle = around ?? [0, 1, 2].map((k) => points.flat().reduce((sum, p) => sum + p[k], 0) / (rows.length * across));
-		let outward = 0;
-		const face = (a, b, c) => {
-			const [ux, uy, uz, vx, vy, vz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2], c[0] - a[0], c[1] - a[1], c[2] - a[2]];
-			const [x, y, z] = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
-			outward += solid || around ? x * (a[0] - middle[0]) + y * (a[1] - middle[1]) + z * (a[2] - middle[2]) : y;
-			for (const p of [a, b, c]) {
-				p[3] += x;
-				p[4] += y;
-				p[5] += z;
-				corners.push(p);
-			}
-		};
-		for (let r = 1; r < rows.length; r++)
-			for (let c = round ? 0 : 1; c < across; c++) {
-				const last = (c || across) - 1;
-				const [above, below] = [points[r - 1], points[r]];
-				face(above[last], above[c], below[last]);
-				face(above[c], below[c], below[last]);
-			}
-		for (const p of corners) {
-			const l = (sqrt(p[3] * p[3] + p[4] * p[4] + p[5] * p[5]) || 1) * (outward < 0 ? -1 : 1);
-			this.numbers.push(p[0], p[1], p[2], p[3] / l, p[4] / l, p[5] / l, paint, part, tone.call ? tone(p) : tone);
-		}
-	}
-
-	turned(line, around, paint, part, put = (x, y, z) => [x, y, z], tone = 1) {
-		this.sheet(line.map(([r, h]) => Array.from({ length: around }, (_, i) => put(r * cos((i / around) * PI * 2), h, r * sin((i / around) * PI * 2)))), paint, part, { solid: true, tone });
-	}
-
-	ball(radius, [x, y, z], paint, part, [sx, sy, sz] = [1, 1, 1], tone = 1) {
-		this.turned(Array.from({ length: 9 }, (_, i) => [radius * sin((i / 8) * PI), radius * cos((i / 8) * PI)]), 14, paint, part, (a, h, b) => [x + a * sx, y + h * sy, z + b * sz], tone);
-	}
-
-	limb(from, to, r, paint, part, tone = 1) {
-		const d = to.map((v, k) => v - from[k]);
-		const long = hypot(...d);
-		const [x, y, z] = d.map((v) => v / long);
-		const flat = hypot(x, z);
-		const u = flat > 1e-3 ? [-z / flat, 0, x / flat] : [1, 0, 0];
-		const v = [y * u[2] - z * u[1], z * u[0] - x * u[2], x * u[1] - y * u[0]];
-		const [a, b] = Array.isArray(r) ? r : [r, r];
-		const cap = (n) => Array.from({ length: 4 }, (_, i) => (n ? [b * cos((i / 3) * PI / 2), long + b * sin((i / 3) * PI / 2)] : [a * sin((i / 3) * PI / 2), -a * cos((i / 3) * PI / 2)]));
-		this.turned([...cap(0), ...cap(1)], 10, paint, part, (p, h, q) => [0, 1, 2].map((k) => from[k] + [x, y, z][k] * h + u[k] * p + v[k] * q), tone);
-	}
-
-	board(points, y, thick, paint, part, tone = 1) {
-		const middle = [0, 1].map((k) => points.reduce((sum, p) => sum + p[k], 0) / points.length);
-		const ring = (inset, h) => points.map(([x, z]) => {
-			const [a, b] = [x - middle[0], z - middle[1]];
-			const l = hypot(a, b) || 1;
-			return [x - (a / l) * inset, y + h, z - (b / l) * inset];
-		});
-		const soft = Math.min(0.012, thick * 0.4);
-		const edge = ring(soft, 0);
-		this.sheet([ring(0, -thick), ring(0, -soft), edge], paint, part, { solid: true, tone });
-		this.sheet([edge, edge.map(() => [middle[0], y, middle[1]])], paint, part, { tone });
-	}
-}
 
 function slab(x0, z0, x1, z1, r = 0.02) {
 	return [[x1 - r, z1 - r, 0], [x0 + r, z1 - r, 1], [x0 + r, z0 + r, 2], [x1 - r, z0 + r, 3]]
@@ -85,21 +16,20 @@ const mix = (a, b, t) => a + (b - a) * t;
 export const PAINTS = ['rim', 'wood', 'bench', 'floor', 'oar', 'jacket', 'trousers', 'boots', 'hat', 'band', 'skin', 'cork', 'steel', 'float', 'foam', 'lure'];
 const [RIM, WOOD, BENCH, FLOOR, OAR, JACKET, TROUSERS, BOOTS, HAT, BAND, SKIN, CORK, STEEL, FLOAT, FOAM, LURE] = PAINTS.keys();
 const [BOAT, TORSO, HEAD, ARM_R, FOREARM_R, ARM_L, FOREARM_L, LEG_R, SHIN_R, LEG_L, SHIN_L, HANDLE, BOB, BAIT] = Array(PARTS).keys();
-export const PART = { BOAT, FOREARM_R, FOREARM_L, HANDLE, BOB, BAIT };
 
 // --- The boat ---
 
-export const STERN = -1.5;
-export const BOW = 1.74;
+const STERN = -1.5;
+const BOW = 1.74;
 const ALONG = 36;
-export const HALF = smooth([[STERN, 0.41], [-1.15, 0.555], [-0.6, 0.675], [0, 0.7], [0.62, 0.6], [1.15, 0.375], [1.52, 0.145], [BOW, 0.006]], ALONG);
+const HALF = smooth([[STERN, 0.41], [-1.15, 0.555], [-0.6, 0.675], [0, 0.7], [0.62, 0.6], [1.15, 0.375], [1.52, 0.145], [BOW, 0.006]], ALONG);
 
-export function half(x) {
+function half(x) {
 	const i = max(1, HALF.findIndex((p) => p[0] >= x));
 	const [a, b] = [HALF[i - 1], HALF[i]];
 	return mix(a[1], b[1], min(1, max(0, (x - a[0]) / (b[0] - a[0]))));
 }
-export const rim = (x) => 0.37 + 0.11 * max(0, x / BOW) ** 2 + 0.03 * max(0, x / STERN) ** 2;
+const rim = (x) => 0.37 + 0.11 * max(0, x / BOW) ** 2 + 0.03 * max(0, x / STERN) ** 2;
 const BOTTOM = 0.05;
 
 /** The inside of the hull. s: 0 at the rim, 1 at the floor. */
@@ -110,7 +40,7 @@ function skin(x, side, s, proud = 0) {
 }
 
 const gloom = (y) => mix(0.58, 1, min(1, max(0, (y - 0.04) / 0.3)));
-export const tree = (n) => 0.86 + 0.26 * abs((sin(n * 127.1) * 43758.5) % 1);
+const tree = (n) => 0.86 + 0.26 * abs((sin(n * 127.1) * 43758.5) % 1);
 
 function boat(m) {
 	const xs = HALF.map((p) => p[0]);
@@ -257,12 +187,10 @@ function tackle(m) {
 	m.turned([[0, 0.02], [0.014, 0.012], [0.03, -0.02], [0.036, -0.06], [0.028, -0.11], [0.012, -0.15], [0.006, -0.16]], 12, LURE, BAIT, (x, y, z) => [x * 1.25, y, z * 0.8], ([x]) => (x < 0 ? 1.15 : 0.85));
 }
 
-/** more: adds what only another view can see. */
-export function build(more) {
+export function build() {
 	const m = new Mesh();
 	boat(m);
 	angler(m);
 	tackle(m);
-	more?.(m);
 	return { numbers: new Float32Array(m.numbers), count: m.numbers.length / CORNER };
 }

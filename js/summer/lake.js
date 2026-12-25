@@ -1,20 +1,16 @@
 // The lake from above: the size of things, input, and the order things are drawn in.
 
-import { Clock, STEP, clamp, fit, nextFrame, ready } from '../common.js';
-import { BOAT_ANGLE, BOAT_X, BOAT_Z, CLOCK, Cast, FLOAT, Rig } from '../fishing.js';
-import { Boat, FishPicture, Frame, GiantShadow, Ripples, Water } from './drawing.js';
+import { Clock, STEP, clamp, fit, nextFrame, ready, room } from '../common.js';
+import { BOAT_ANGLE, BOAT_X, BOAT_Z, CLOCK, Cast, FLOAT, Rig } from './fishing.js';
+import { Boat, FishPicture, Frame, GiantShadow, Water } from './drawing.js';
 import { Flock, Giant } from './fish.js';
+import { Ripples } from './ripples.js';
 
 const { max, min, round } = Math;
-const root = globalThis.document?.documentElement;
+const root = globalThis.document?.documentElement; // not there in tools/check.mjs
 
 /** Pixels to a unit. */
 export const scale = (width, height) => clamp(min(width, height * 1.25) / 28, 28, 60);
-/** Which part of the picture is water, and where in it the boat stays. */
-export function room(width, height, about) {
-	if (!about) return { left: 0, top: 0, right: width, bottom: height, x: width > 760 ? 0.6 : 0.55, y: width > 760 ? 0.54 : 0.57 };
-	return width > 900 ? { left: width * 0.52, top: 0, right: width, bottom: height, x: 0.52, y: 0.46 } : { left: 0, top: 0, right: width, bottom: 300, x: 0.77, y: 0.68, thin: 0.45 };
-}
 
 export async function mountScene({ stage, canvas, gl, words, onCast, onLost, onBack }) {
 	const view = {
@@ -224,13 +220,6 @@ export async function mountScene({ stage, canvas, gl, words, onCast, onLost, onB
 
 	return {
 		view, flock, giant, cast, clock, throwAt, gl,
-
-		/** Where the boat is on the screen, how many pixels a unit is, and which way it lies. */
-		place() {
-			place();
-			const [x, z, angle] = [BOAT_X, BOAT_Z, BOAT_ANGLE].map((i) => cast.angler.now[i]);
-			return { x: width / 2 + x * view.px, y: height / 2 + z * view.px, px: view.px, angle };
-		},
 
 		/** Draw it, and then keep going. */
 		start() {
