@@ -15,12 +15,13 @@
   <script>
     {
       // Decide which view of the lake to show before anything is painted, and fetch only its files.
-      let view = /[?&]view=3d\b/.test(location.search) ? '3d' : '';
+      let view = /[?&]view=winter\b/.test(location.search) ? 'winter' : '';
       try { view ||= localStorage.getItem('view'); } catch {}
-      view = document.documentElement.dataset.view = view === '3d' ? '3d' : 'above';
+      view = document.documentElement.dataset.view = view === 'winter' ? 'winter' : 'summer';
       const fetchFile = (file) => document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href: `js/${file}.js`, fetchPriority: 'low' }));
-      window.fetchView = (view) => ['lake', 'drawing', 'fish'].forEach((file) => fetchFile(`${view === '3d' ? 'block' : 'above'}/${file}`));
-      ['common', 'fishing', 'shapes'].forEach(fetchFile);
+      const files = { summer: ['lake', 'drawing', 'fish', 'fishing', 'ripples', 'shapes'], winter: ['lake', 'figure', 'fish', 'ice', 'snow', 'surface', 'view'] };
+      window.fetchView = (view) => files[view].forEach((file) => fetchFile(`${view}/${file}`));
+      ['common', 'mesh'].forEach(fetchFile);
       fetchView(view);
     }
   </script>
@@ -43,11 +44,11 @@
       </noscript>
     </div>
     <div class="foot">
-      <p class="hint" aria-hidden="true">Tap the water to cast<span>. Drag to turn it.</span></p>
+      <p class="hint" aria-hidden="true"><span>Tap the water to cast</span><span>Brush the snow away. Tap the ice to drill, or drag the angler to walk.</span></p>
       <fieldset class="views">
-        <legend>How to see the lake</legend>
-        <label><input type="radio" name="view" value="above" autocomplete="off" checked><span data-word="From above">From above</span></label>
-        <label><input type="radio" name="view" value="3d" autocomplete="off"><span data-word="In 3D">In 3D</span></label>
+        <legend>Season on the lake</legend>
+        <label><input type="radio" name="view" value="summer" autocomplete="off" checked><span data-word="Summer">Summer</span></label>
+        <label><input type="radio" name="view" value="winter" autocomplete="off"><span data-word="Winter">Winter</span></label>
       </fieldset>
     </div>
   </main>

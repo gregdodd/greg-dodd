@@ -1,7 +1,7 @@
-// The angler, the tackle, the cast, and what the fish make of the lure: the same in both views.
+// The angler, the tackle, the cast, and what the fish make of the lure.
 // Nothing is drawn here. One unit is about a metre, and y is up.
 
-import { between, clamp, random, wrap } from './common.js';
+import { between, clamp, random, wrap } from '../common.js';
 
 const { abs, atan2, cos, exp, hypot, max, min, sin, sqrt } = Math;
 
@@ -20,7 +20,7 @@ export const BUTT = HELD + 1;
 export const HANDLE = 0.5;
 const LENGTH = 2.45;
 const LINK = (LENGTH - HANDLE) / (ROD - 2);
-export const LEADER = 0.34; // float to lure
+const LEADER = 0.34; // float to lure
 const HANG = 0.5; // rod tip to float, ready to cast
 const LURE_WEIGHT = 0.02;
 const FLOAT_WEIGHT = 0.045;
@@ -38,7 +38,6 @@ class Tackle {
 		this.wet = new Uint8Array(points);
 		for (let i = 0; i < ROD - 2; i++) this.lightness[TIP + i] = 1 / (0.004 + 0.0032 * i);
 		this.lightness.fill(1 / LINE_WEIGHT, 0, MOST);
-		this.leader = LEADER;
 		this.count = 3;
 		this.link = 0.3;
 		this.top = 0.2; // the last link, which grows as line goes out
@@ -73,7 +72,7 @@ class Tackle {
 
 	rest(j) {
 		const line = this.count - 1;
-		return j === 0 ? this.leader : j < line ? this.link : j === line ? this.top : LINK;
+		return j === 0 ? LEADER : j < line ? this.link : j === line ? this.top : LINK;
 	}
 
 	get out() { return (this.count - 2) * this.link + this.top; }
@@ -108,7 +107,7 @@ class Tackle {
 			const t = ((i - 1) * this.link) / far;
 			this.put(i, x + (tx - x) * t, ty * t * t, z + (tz - z) * t);
 		}
-		this.put(LURE, x, -this.leader, z);
+		this.put(LURE, x, -LEADER, z);
 		this.flying = false;
 		this.freed = 0;
 		this.chain();
@@ -370,7 +369,7 @@ class Tackle {
 			for (let i = top - 1; i >= LURE; i--) this.draw(i, i + 1, this.rest(i));
 			return;
 		}
-		this.draw(LURE, FLOAT, this.leader);
+		this.draw(LURE, FLOAT, LEADER);
 		for (let i = FLOAT + 1; i < count; i++) this.draw(i, i - 1, this.link);
 		const a = top * 3;
 		const b = TIP * 3;
@@ -469,18 +468,17 @@ const HOLDS = {
 };
 
 class Angler {
-	/** view: home, where the boat stays; lies, which way; roam, how far it drifts; still. holds: other ways to hold the rod. */
-	constructor(view, holds) {
+	/** view: home, where the boat stays; lies, which way; roam, how far it drifts; still. */
+	constructor(view) {
 		this.view = view;
-		this.holds = { ...HOLDS, ...holds };
 		this.now = new Float64Array(NUMBERS);
 		this.was = new Float64Array(NUMBERS);
 		this.boat = { x: 0, z: 0, angle: view.lies };
 		this.seat = { x: 0, y: SEAT.y, z: 0 };
 		this.rock = { x: 0, z: 0, turn: 0, roll: 0, pitch: 0, vx: 0, vz: 0, vTurn: 0, vRoll: 0, vPitch: 0 };
-		this.hold = new Float64Array(this.holds.rest);
-		this.from = new Float64Array(this.holds.rest);
-		this.to = this.holds.rest;
+		this.hold = new Float64Array(HOLDS.rest);
+		this.from = new Float64Array(HOLDS.rest);
+		this.to = HOLDS.rest;
 		this.t = this.time = 1;
 		this.curve = 0;
 		this.face = 0.5;
@@ -497,9 +495,9 @@ class Angler {
 	}
 
 	change(hold, time, curve = 0) {
-		if (this.to === this.holds[hold]) return;
+		if (this.to === HOLDS[hold]) return;
 		this.from.set(this.hold);
-		this.to = this.holds[hold];
+		this.to = HOLDS[hold];
 		this.t = 0;
 		this.time = time;
 		this.curve = curve;
@@ -519,8 +517,8 @@ class Angler {
 	}
 
 	settle(heading, hold) {
-		this.hold.set(this.holds[hold]);
-		this.to = this.holds[hold];
+		this.hold.set(HOLDS[hold]);
+		this.to = HOLDS[hold];
 		this.t = this.time = 1;
 		this.aim = this.wantAim = this.spin = this.jerk = this.heave = this.give = this.glance = 0;
 		this.face = this.look = heading;
@@ -939,17 +937,13 @@ class Visitors {
 // --- The cast: what happens when ---
 
 const WAKE = 0.045;
-const EASY = { closest: 4.2, slack: 1.035, taut: 0.985, take: 2, tug: [0.22, 0.34] };
+const CLOSEST = 4.2; // that they can cast
 
 export class Cast {
-	/**
-	 * flock: the fish. water: something with touch(), for the ripples. manner: how near they can
-	 * cast, how loosely the line lies (and while it is twitched), how fast slack is taken up, how
-	 * hard a twitch is.
-	 */
-	constructor(flock, water, view, manner, holds) {
-		Object.assign(this, { flock, water, view, manner: { ...EASY, ...manner } });
-		this.angler = new Angler(view, holds);
+	/** flock: the fish. water: something with touch(), for the ripples. */
+	constructor(flock, water, view) {
+		Object.assign(this, { flock, water, view });
+		this.angler = new Angler(view);
 		this.tackle = new Tackle();
 		this.visitors = new Visitors(flock);
 		this.float = { x: 0, y: 0, z: 0 };
@@ -983,7 +977,7 @@ export class Cast {
 		const dx = x - seat.x;
 		const dz = z - seat.z;
 		const d = hypot(dx, dz) || 1;
-		const far = max(d, this.manner.closest);
+		const far = max(d, CLOSEST);
 		this.mark.x = seat.x + (dx / d) * far;
 		this.mark.z = seat.z + (dz / d) * far;
 		return atan2(dz, dx);
@@ -1018,9 +1012,6 @@ export class Cast {
 		return { x: seat.x - 4.4, z: seat.z + (view.open(seat.x - 4.4, seat.z + 2.8, 0) ? 2.8 : 0.3) };
 	}
 
-	/** How far under the float to fish. */
-	depth() { return LEADER; }
-
 	settle(x, z) {
 		const { angler, tackle, flock } = this;
 		angler.drift();
@@ -1033,7 +1024,6 @@ export class Cast {
 		tackle.hold = Infinity;
 		tackle.pull.x = tackle.pull.y = tackle.pull.z = 0;
 		angler.grasp(tackle, true);
-		tackle.leader = this.depth(this.mark.x, this.mark.z);
 		tackle.lay(this.mark.x, this.mark.z);
 		for (let i = 0; i < 20; i++) tackle.step(1 / 30);
 		tackle.was.set(tackle.p);
@@ -1135,7 +1125,7 @@ export class Cast {
 
 			case 'lift':
 				this.wind = min(30, 4 + this.t * 90, 1.5 + (out - HANG) * 11);
-				if (out < HANG + 0.12 && tackle.leader < LEADER + 0.05 && abs(wrap(angler.face - angler.now[6])) < 0.8 && this.t > 0.16) {
+				if (out < HANG + 0.12 && abs(wrap(angler.face - angler.now[6])) < 0.8 && this.t > 0.16) {
 					angler.change('back', 0.36);
 					tackle.cut(hypot(mark.x - float.x, mark.z - float.z) + 4);
 					this.go('back');
@@ -1193,15 +1183,15 @@ export class Cast {
 		const { p } = tackle;
 		angler.change('wait', 0.7);
 		const far = hypot(p[TIP * 3] - float.x, p[TIP * 3 + 1] - float.y, p[TIP * 3 + 2] - float.z);
-		this.spare = max(this.least, far * this.manner.slack);
-		if (this.t > 0.5 && out > this.spare) this.wind = min(6, (out - this.spare) * this.manner.take);
+		this.spare = max(this.least, far * 1.035);
+		if (this.t > 0.5 && out > this.spare) this.wind = min(6, (out - this.spare) * 2);
 		if ((this.twitch -= dt) < 0 && this.t > 1) {
 			this.twitch = between(1.6, 3.2);
-			angler.jerk = between(...this.manner.tug);
+			angler.jerk = between(0.22, 0.34);
 			visitors.stir = min(1, visitors.stir + 0.55);
 		}
 		if (angler.jerk > 0.05) {
-			this.spare = max(this.least, far * this.manner.taut);
+			this.spare = max(this.least, far * 0.985);
 			this.wind = 2.2;
 		}
 		const taker = visitors.step(dt);

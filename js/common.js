@@ -1,6 +1,6 @@
-// What both views need: sums, chance, the clock, WebGL helpers, and the ripples.
+// What both views need: sums, chance, where things go, the clock, and WebGL helpers.
 
-const { PI, max, min, sqrt } = Math;
+const { PI, min, max, round } = Math;
 
 export const STEP = 1 / 30; // seconds
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -25,6 +25,12 @@ export function smooth(points, count) {
 	});
 }
 
+/** Which part of the picture is lake, and where in it the angler stays: the same place all year. */
+export function room(width, height, about) {
+	if (!about) return { left: 0, top: 0, right: width, bottom: height, x: width > 760 ? 0.6 : 0.55, y: width > 760 ? 0.54 : 0.57 };
+	return width > 900 ? { left: width * 0.52, top: 0, right: width, bottom: height, x: 0.52, y: 0.46 } : { left: 0, top: 0, right: width, bottom: 300, x: 0.77, y: 0.68, thin: 0.45 };
+}
+
 // --- The clock ---
 
 /**
@@ -32,7 +38,8 @@ export function smooth(points, count) {
  * that view is the one shown, on screen, in a tab that can be seen.
  *
  * scene: ready() whether it can be drawn, step(), draw(), pose() for one motionless picture,
- * look(dt) to move the eye, and less(n) when frames come slowly.
+ * look(dt) before the steps, and less(n) when frames come slowly. A scene that is `loose` is
+ * stepped by whatever time has passed, in pieces of about a sixtieth of a second.
  */
 export class Clock {
 	constructor(stage, scene) {
@@ -53,6 +60,11 @@ export class Clock {
 	get running() { return this.on && this.seen && !document.hidden && this.scene.ready(); }
 
 	advance(dt) {
+		if (this.scene.loose) {
+			const n = max(1, round(dt * 60));
+			for (let i = 0; i < n; i++) this.scene.step(dt / n);
+			return;
+		}
 		this.owed += dt;
 		while (this.owed >= STEP) {
 			this.owed -= STEP;
@@ -116,7 +128,7 @@ export function fit(stage, canvas, sharpness) {
 	const [width, height] = [stage.clientWidth, stage.clientHeight];
 	if (!width || !height) return null;
 	const ratio = min(devicePixelRatio || 1, sharpness);
-	const [w, h] = [Math.round(width * ratio), Math.round(height * ratio)];
+	const [w, h] = [round(width * ratio), round(height * ratio)];
 	if (canvas.width !== w || canvas.height !== h) Object.assign(canvas, { width: w, height: h });
 	return [width, height, ratio];
 }
@@ -223,143 +235,5 @@ export function layout(gl, stride, rows, each = 0) {
 		gl.enableVertexAttribArray(slot);
 		gl.vertexAttribPointer(slot, size, gl.FLOAT, false, stride * 4, from * 4);
 		gl.vertexAttribDivisor(slot, each);
-	}
-}
-
-// --- The ripples ---
-
-const REACH = 7; // units
-const LIFE = 2.8; // seconds
-const WIDE = 768;
-const TALL = 512;
-const MOST = 192;
-const EACH = 4;
-
-export class Ripples {
-	/** wave: what to keep of `answer` (slope, light, height), as GLSL. `away` points out from the middle. */
-	constructor(gl, wave) {
-		this.gl = gl;
-		this.sum = new Shader(gl, COVER, `
-			in vec2 uv; out vec4 answer;
-			const float WAVES = 160.0, SHORTEST = 78.0; // how many lengths to add up, and the largest k
-			const float PI = 3.14159265;
-			vec2 bessel(float x) {
-				if (x < 3.0) {
-					float y = x * x / 4.0;
-					return vec2(1.0 - y * (1.0 - y / 4.0 * (1.0 - y / 9.0 * (1.0 - y / 16.0 * (1.0 - y / 25.0)))),
-											x / 2.0 * (1.0 - y / 2.0 * (1.0 - y / 6.0 * (1.0 - y / 12.0 * (1.0 - y / 20.0)))));
-				}
-				float a = x - PI / 4.0 - 0.125 / x, b = x - 3.0 * PI / 4.0 + 0.375 / x;
-				return sqrt(2.0 / (PI * x)) * vec2(cos(a), sin(b + PI / 2.0));
-			}
-			void main() {
-				float r = uv.x * ${REACH}.0, t = uv.y * ${LIFE};
-				vec3 total = vec3(0);
-				for (float i = 0.5; i < WAVES; i++) {
-					float k = i / WAVES * SHORTEST;
-					// One unit is 10 cm of water, at 0.7 of real speed.
-					float w = 0.7 * sqrt(98.1 * k + 0.073 * k * k * k);
-					float size = exp(-k * k * 0.0008) * exp(-k * k * 0.00042 * t) * k * cos(w * t);
-					vec2 j = bessel(k * r);
-					total += size * vec3(-k * j.y, k * k * j.x, j.x);
-				}
-				total *= SHORTEST / WAVES * 0.00202 * (1.0 - smoothstep(0.45, 1.0, uv.y));
-				answer = vec4(total.x, total.y / 40.0, total.z, 1); // slope, how it gathers light, height
-			}`);
-
-		this.spread = new Shader(gl, `
-			layout(location = 0) in vec4 touch;
-			uniform vec2 halfSize; out vec2 from; flat out vec2 now;
-			void main() {
-				vec2 corner = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.0 - 1.0;
-				from = corner * min(0.4 + touch.z * 2.4, ${REACH}.0);
-				now = touch.zw;
-				vec2 p = touch.xy + from;
-				gl_Position = vec4(p / halfSize, 0, 1);
-			}`, `
-			in vec2 from; flat in vec2 now; out vec4 wave;
-			uniform sampler2D table;
-			void main() {
-				float r = length(from);
-				vec3 answer = texture(table, vec2(r / ${REACH}.0, now.x / ${LIFE})).rgb * now.y;
-				vec2 away = from / max(r, 1e-3);
-				wave = ${wave};
-			}`);
-		this.shaders = [this.sum, this.spread];
-
-		// x, z, when, how hard, how long
-		this.touches = new Float64Array(MOST * 5);
-		this.next = 0;
-		this.numbers = new Float32Array(MOST * EACH);
-		this.buffer = gl.createBuffer();
-		this.array = gl.createVertexArray();
-		gl.bindVertexArray(this.array);
-		gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
-		gl.bufferData(gl.ARRAY_BUFFER, this.numbers.byteLength, gl.DYNAMIC_DRAW);
-		gl.enableVertexAttribArray(0);
-		gl.vertexAttribPointer(0, EACH, gl.FLOAT, false, 0, 0);
-		gl.vertexAttribDivisor(0, 1);
-		gl.bindVertexArray(null);
-	}
-
-	async prepare() {
-		const { gl } = this;
-		this.table = new Target(gl, WIDE, TALL, gl.RGBA16F);
-		for (let row = 0; row < TALL; row += 64) {
-			this.table.open();
-			gl.enable(gl.SCISSOR_TEST);
-			gl.scissor(0, row, WIDE, 64);
-			this.sum.use();
-			gl.drawArrays(gl.TRIANGLES, 0, 3);
-			gl.disable(gl.SCISSOR_TEST);
-			await nextFrame();
-		}
-		this.table.show(2);
-	}
-
-	clear() {
-		this.touches.fill(0);
-	}
-
-	touch(x, z, when, strength, life = LIFE) {
-		const { touches, next } = this;
-		touches[next * 5] = x;
-		touches[next * 5 + 1] = z;
-		touches[next * 5 + 2] = when;
-		touches[next * 5 + 3] = strength;
-		touches[next * 5 + 4] = life;
-		this.next = (next + 1) % MOST;
-	}
-
-	/** Find what is still spreading at this time. Returns how many. */
-	gather(time) {
-		const { touches, numbers } = this;
-		let count = 0;
-		for (let i = 0; i < MOST * 5; i += 5) {
-			const age = time - touches[i + 2];
-			const left = 1 - age / touches[i + 4];
-			if (age <= 0 || !(left > 0)) continue;
-			numbers[count * EACH] = touches[i];
-			numbers[count * EACH + 1] = touches[i + 1];
-			numbers[count * EACH + 2] = age;
-			numbers[count * EACH + 3] = touches[i + 3] * min(1, left * 2.5);
-			count++;
-		}
-		return count;
-	}
-
-	/** Add them all up, in whatever is being drawn into. halfW, halfH: half the size of the water. */
-	add(count, halfW, halfH) {
-		if (!count) return;
-		const { gl } = this;
-		gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
-		gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.numbers, 0, count * EACH);
-		gl.uniform2f(this.spread.use().halfSize, halfW, halfH);
-		gl.bindVertexArray(this.array);
-		gl.enable(gl.BLEND);
-		gl.blendFunc(gl.ONE, gl.ONE);
-		gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count);
-		gl.disable(gl.BLEND);
-		gl.bindVertexArray(null);
 	}
 }

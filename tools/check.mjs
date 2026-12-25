@@ -1,17 +1,20 @@
 // Runs the lake without a screen, always the same way for the same seed, and checks that the
-// physics keeps its promises, in both views.
+// physics keeps its promises, in both seasons.
 //
 //     node tools/check.mjs [seed] [minutes]
 //     node tools/check.mjs screens
 
 import { fileURLToPath } from 'node:url';
-import { Flock, Giant, KINDS, PERCH } from '../js/above/fish.js';
-import { room, scale } from '../js/above/lake.js';
-import { BASE, D, DeepCast, FAR, HOME, IOR, MIDDLE, Shoal, TILT, TURN, W, bed } from '../js/block/fish.js';
-import { STEP, dice, random } from '../js/common.js';
-import { BUTT, Cast, FLOAT, GRIP, HANDLE, LURE, Rig, TIP } from '../js/fishing.js';
+import { STEP, dice, random, room } from '../js/common.js';
+import { Flock, Giant, KINDS, PERCH } from '../js/summer/fish.js';
+import { BUTT, Cast, FLOAT, GRIP, HANDLE, Rig, TIP } from '../js/summer/fishing.js';
+import { scale } from '../js/summer/lake.js';
+import { DRILL, Figure } from '../js/winter/figure.js';
+import { LURE_DEEP, Shoal } from '../js/winter/fish.js';
+import { Snow } from '../js/winter/snow.js';
+import { seeded } from '../js/winter/view.js';
 
-const { abs, cos, hypot, max, min, sin, sqrt } = Math;
+const { abs, hypot, max, min } = Math;
 const [first = 1, minutes = 10] = process.argv.slice(2).map(Number);
 /** Random numbers that come out the same every time. */
 function seed(n) {
@@ -61,21 +64,10 @@ export function stretch(tackle) {
   return worst;
 }
 
-const HIGHEST = 2.6; // units above the water: more would leave the top of the window (see DeepCast)
 const sound = (...rows) => rows.every((row) => row.every(Number.isFinite));
 
-/** The block, with nothing to draw it. */
-function block(n) {
-  seed(n);
-  const flock = new Shoal();
-  const cast = new DeepCast(flock, { touch() {} }, { home: HOME, lies: 0.42, roam: 0.12, still: false });
-  cast.settle(W * 0.34, D * 0.6);
-  flock.scatter();
-  return { view: { halfW: W, halfH: D }, flock, cast, step() { flock.remember(); cast.step(STEP); flock.step(STEP); } };
-}
-
-/** Ten minutes of random taps. look: anything else to see to, after each step. */
-function fishing({ view, flock, cast, step }, look) {
+/** Ten minutes of random taps. */
+function fishing({ view, flock, cast, step }) {
   const { tackle } = cast;
   const rig = new Rig();
   const r = { pulled: [], landing: [], resting: [], kick: [], bite: [], fight: [], hands: [], kinds: {}, broken: 0, casts: 0, tugged: 0 };
@@ -91,7 +83,6 @@ function fishing({ view, flock, cast, step }, look) {
       next = i + (random() < 0.25 ? 5 : 30 * (6 + random() * 18));
     }
     step();
-    look?.(i, since);
     since += STEP;
     if (!sound(tackle.p, tackle.v, cast.angler.now, flock.x, flock.z, flock.heading)) {
       r.broken++;
@@ -128,52 +119,6 @@ function fishing({ view, flock, cast, step }, look) {
     before = tip;
   }
   return r;
-}
-
-/** What has to be true of the block only: fish inside it, the lure off the bottom, the tackle in the window. */
-function inside({ flock, cast }) {
-  const r = { looked: 0, out: 0, buried: 0, pinned: 0, lure: [], lift: 0, high: 0 };
-  const { p } = cast.tackle;
-  const look = (i, since) => {
-    if (cast.phase === 'wait' && cast.t > 1) r.lift = max(r.lift, p[FLOAT * 3 + 1]);
-    if (cast.phase === 'wait' && cast.t > 3) r.lure.push(p[LURE * 3 + 1] - bed(p[LURE * 3], p[LURE * 3 + 2]));
-    r.high = max(r.high, p[TIP * 3 + 1], p[FLOAT * 3 + 1]);
-    if (i % 10) return;
-    for (let f = 0; f < flock.count; f++) {
-      if (abs(flock.x[f]) > W - 0.35 || abs(flock.z[f]) > D - 0.35) r.pinned++;
-      const half = flock.size[f] / 2;
-      for (const end of [-1, 0, 1]) {
-        const x = flock.x[f] + cos(flock.heading[f]) * cos(flock.pitch[f]) * half * end;
-        const y = flock.y[f] + sin(flock.pitch[f]) * half * end;
-        const z = flock.z[f] + sin(flock.heading[f]) * cos(flock.pitch[f]) * half * end;
-        if (abs(x) > W || abs(z) > D || (y > 0.05 && f !== flock.caught)) r.out++;
-        else if (y < bed(x, z)) r.buried++;
-        r.looked++;
-      }
-    }
-  };
-  return { r, look };
-}
-
-/** The five rounds of guessing that the graphics card does, against the exact answer found by halving. */
-function bending() {
-  let worst = 0;
-  for (let n = 0; n < 20000; n++) {
-    const pick = ({ least, most }) => least - 0.1 + random() * (most - least + 0.2);
-    const [turn, tilt] = [pick(TURN), pick(TILT)];
-    const eye = [sin(turn) * cos(tilt) * FAR, sin(tilt) * FAR + MIDDLE, cos(turn) * cos(tilt) * FAR];
-    const spot = [(random() * 2 - 1) * W, random() * BASE, (random() * 2 - 1) * D];
-    const side = n % 3; // through the cut side at +x, the surface, or the cut side at +z
-    const level = [W, 0, D][side];
-    const [a, b] = [eye[side] - level, level - spot[side]];
-    const d = hypot(...[0, 1, 2].filter((k) => k !== side).map((k) => spot[k] - eye[k]));
-    let x = (d * a) / (a + b / IOR);
-    for (let i = 0; i < 5; i++) { const s = x / hypot(x, a); x = max(d - (b * s) / sqrt(IOR * IOR - s * s), 0); }
-    let [low, high] = [0, d];
-    for (let i = 0; i < 60; i++) { const m = (low + high) / 2; (m / hypot(m, a) > (IOR * (d - m)) / (hypot(d - m, b) || 1) ? (high = m) : (low = m)); }
-    worst = max(worst, abs(x - low));
-  }
-  return worst;
 }
 
 /** How often a small fish of one kind is among those of another: nearer to three of them than to any of its own. */
@@ -257,8 +202,7 @@ function screen(width, height, about, n) {
   if (!good) process.exitCode = 1;
 }
 
-/** The promises that are the same in both views. */
-function promises(r, slow) {
+function promises(r) {
   const bites = r.bite.filter((t) => t < 8).length;
   return [
     ['nothing breaks in ' + minutes + ' minutes of random taps', r.broken === 0, `${r.casts} casts`],
@@ -267,7 +211,7 @@ function promises(r, slow) {
     ['and stays near there', at(r.resting, 0.95) < 0.6, `95 in 100 within ${show(at(r.resting, 0.95))}, usually ${show(at(r.resting, 0.5))}, a second later`],
     ['the hands stay on the rod', at(r.hands, 1) < 0.06, `worst ${show(at(r.hands, 1), 3)}, usually ${show(at(r.hands, 0.5), 3)} units away`],
     ['a bite comes within about 8 seconds', bites / r.bite.length > 0.9, `${bites} of ${r.bite.length}, usually ${show(at(r.bite, 0.5), 1)} s, the slowest after ${show(at(r.bite, 1), 1)} s`],
-    ['a fight is short', at(r.fight, 0.05) > 2 && at(r.fight, 0.95) < slow, `${show(at(r.fight, 0.05), 1)} to ${show(at(r.fight, 0.95), 1)} s, usually ${show(at(r.fight, 0.5), 1)} s`],
+    ['a fight is short', at(r.fight, 0.05) > 2 && at(r.fight, 0.95) < 7, `${show(at(r.fight, 0.05), 1)} to ${show(at(r.fight, 0.95), 1)} s, usually ${show(at(r.fight, 0.5), 1)} s`],
   ];
 }
 
@@ -276,29 +220,94 @@ const show = (v, digits = 2) => v.toFixed(digits);
 function print(title, checks, r) {
   console.log(title);
   for (const [what, good, how] of checks) console.log(`${good ? 'ok  ' : 'FAIL'}  ${what}: ${how}`);
-  console.log(`      caught: ${Object.entries(r.kinds).map(([k, n]) => `${n} ${k}`).join(', ')}`);
+  if (r) console.log(`      caught: ${Object.entries(r.kinds).map(([k, n]) => `${n} ${k}`).join(', ')}`);
   if (checks.some(([, good]) => !good)) process.exitCode = 1;
+}
+
+/** Brush, walk and fish for a long time on the ice. */
+function ice() {
+  const roll = seeded(first + 2);
+  const [W, H] = [1440, 900];
+  const words = [[0, 0, 380, 205], [44, 800, 600, 880]];
+  const snow = new Snow(W, H);
+  for (const piece of snow.fall(words)) void piece;
+  const start = snow.total;
+  const under = () => { let sum = 0; for (const [l, t, r, b] of words) for (let y = t; y < b; y += 3) for (let x = l; x < r; x += 3) sum += snow.at(x, y); return sum; };
+  const before = under();
+  // A thousand strokes, a third of them straight at the words.
+  let [x, y, ms] = [700, 400, 0];
+  for (let i = 0; i < 1000; i++) {
+    const [nx, ny] = i % 3 ? [x + (roll() - 0.5) * 160, y + (roll() - 0.5) * 160] : i % 2 ? [roll() * 420, roll() * 260] : [roll() * 640, 780 + roll() * 120];
+    const to = [min(W, max(0, x + min(90, max(-90, nx - x)))), min(H, max(0, y + min(90, max(-90, ny - y))))];
+    const t = performance.now();
+    snow.brush(x, y, ...to, 44);
+    snow.settle();
+    ms += performance.now() - t;
+    [x, y] = i % 3 ? to : [min(W, max(0, nx)), min(H, max(0, ny))];
+  }
+  const lost = abs(snow.total + snow.lost - start) / start;
+  const moved = abs(under() - before) / before;
+  const depths = snow.deep.reduce(([a, b], v) => [min(a, v), max(b, v)], [Infinity, 0]);
+  for (let i = 0; i < 60 * 240; i++) snow.drift(1 / 60);
+  const back = snow.deep.reduce((n, v, o) => n + (abs(v - snow.rest[o]) < 0.6), 0) / snow.deep.length;
+
+  const shoal = new Shoal(W, H, { x: 860, y: 470 }, snow);
+  shoal.lure = { x: 900, y: 476, deep: LURE_DEEP, home: { x: 900, y: 476 } };
+  let [bites, was, astray] = [0, null, 0];
+  for (let i = 0; i < 60 * 60 * minutes; i++) {
+    shoal.step(1 / 60);
+    if (shoal.hooked && !was) bites++;
+    was = shoal.hooked;
+    for (const f of shoal.fish) if (!(abs(f.x - W / 2) < W / 2 + 400 && abs(f.y - H / 2) < H / 2 + 400)) astray++;
+  }
+
+  // Walking about and drilling: a boot that is down must not slide, nor a bone stretch.
+  const person = new Figure(900, 500, 0, 88);
+  let [slid, stretch, steps, reach] = [0, 0, 0, 0];
+  const bones = () => {
+    const joint = (n) => person.parts.subarray(n * 16 + 12, n * 16 + 15);
+    for (const [a, b, long] of [[2, 3, 0.31], [4, 5, 0.31], [6, 7, 0.38], [8, 9, 0.38]]) stretch = max(stretch, abs(hypot(...joint(a).map((v, k) => v - joint(b)[k])) - long));
+  };
+  Object.assign(person, { sit: 0, lying: 0, load: 1 });
+  for (let k = 0; k < 40; k++) {
+    person.walk([[60 + roll() * 1300, 60 + roll() * 780]], 120 + roll() * 240, k % 2 === 0);
+    for (let i = 0; i < 400 && !person.arrived; i++) {
+      const old = person.feet.map((f) => [f.x, f.y, f.t]);
+      person.step(1 / 60, () => steps++);
+      person.feet.forEach((f, n) => { if (old[n][2] === 1 && f.t === 1) slid = max(slid, hypot(f.x - old[n][0], f.y - old[n][1])); });
+      bones();
+    }
+    person.walk([], 0);
+    // Then a hole, a little ahead of them.
+    Object.assign(person, { upright: 1, load: 0 });
+    for (let i = 0; i <= 60; i++) {
+      Object.assign(person.hole, { x: person.x + Math.cos(person.heading) * DRILL * 88, y: person.y + Math.sin(person.heading) * DRILL * 88, deep: (i / 60) * 0.34 });
+      person.spin = i * 0.6;
+      person.step(1 / 60);
+      bones();
+      reach = max(reach, person.miss);
+    }
+    Object.assign(person, { upright: 0, load: 1 });
+  }
+  return [
+    ['brushed snow goes somewhere', lost < 1e-3, `${show(lost * 100, 5)}% is unaccounted for after 1000 strokes`],
+    ['none of it moves under the words', moved < 1e-6, `${show(moved * 100, 4)}%`],
+    ['and none is less than nothing', depths[0] >= 0 && depths[1] < 60, `${show(depths[0])} to ${show(depths[1], 1)} pixels deep`],
+    ['a stroke takes little time', ms / 1000 < 4, `${show(ms / 1000)} ms for 90 pixels`],
+    ['snow drifts back', back > 0.95, `${show(back * 100, 1)}% of it in four minutes`],
+    ['no fish is lost', astray === 0, `${astray}`],
+    ['they bite now and then', bites > minutes * 0.8, `${bites} times in ${minutes} minutes`],
+    ['a boot that is down stays put', steps > 200 && slid === 0, `${show(slid)} pixels in ${steps} steps`],
+    ['no bone stretches', stretch < 1e-3, `${show(stretch * 1000, 3)} mm`],
+    ['the hands stay on the auger', reach < 0.06, `at most ${show(reach, 3)} m away`],
+  ];
 }
 
 function report() {
   const above = fishing(lake(first));
   const m = mixing();
-  print('From above', [...promises(above, 7), ['different schools stay apart', m.share < 0.01, `${show(m.share * 100)}% of fish were in among another kind; silver schools met ${m.merges} times`]], above);
-
-  const scene = block(first);
-  const { r, look } = inside(scene);
-  const deep = fishing(scene, look);
-  const bent = bending();
-  print('In 3D', [
-    ...promises(deep, 8),
-    ['the lure hangs clear of the bottom', at(r.lure, 0.01) > 0, `usually ${show(at(r.lure, 0.5))} above it, 1 in 100 under ${show(at(r.lure, 0.01))}`],
-    ['and the float stays in the water', r.lift < 0.3, `at most ${show(r.lift)} above it`],
-    ['a cast stays low enough to be seen', r.high < HIGHEST, `rod and float at most ${show(r.high)} above the water`],
-    ['no fish leaves the block', r.out === 0, `${r.out} of ${r.looked} noses, middles and tails`],
-    ['nor stays pressed against a side', (r.pinned * 3) / r.looked < 0.03, `${show((r.pinned * 300) / r.looked)}% of the time`],
-    ['or swims into the bottom', r.buried / r.looked < 0.002, `${show((r.buried / r.looked) * 100, 3)}%`],
-    ['light bends as Snell says', bent < 0.02, `worst ${show(bent, 4)} units off`],
-  ], deep);
+  print('Summer', [...promises(above), ['different schools stay apart', m.share < 0.01, `${show(m.share * 100)}% of fish were in among another kind; silver schools met ${m.merges} times`]], above);
+  print('Winter', ice());
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
